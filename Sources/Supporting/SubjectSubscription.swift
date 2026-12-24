@@ -1,11 +1,11 @@
-// Iterator copies share a registration. Remove it when their last copy is released, or when
-// iteration is cancelled. Subject unregistration is idempotent and protected by its state lock.
-final class SubjectSubscription: Sendable {
-  let unregister: @Sendable () -> Void
+final class SubjectSubscription<Channel: SubjectChannel>: Sendable {
+    let channel: Channel
+    let unregister: @Sendable () -> Void
 
-  init(unregister: @Sendable @escaping () -> Void) {
-    self.unregister = unregister
-  }
+    init(channel: Channel, unregister: @escaping @Sendable () -> Void) {
+        self.channel = channel
+        self.unregister = unregister
+    }
 
-  deinit { unregister() }
+    deinit { self.unregister() }
 }

@@ -1,31 +1,34 @@
-import Synchronization
+import Lock
 
-// Copies of iterators and callbacks must keep sharing the same protected state.
 final class ManagedCriticalState<State> {
-  private let state: Mutex<State>
+    // SAFETY: the original's API is synchronous and is called from any thread, cancellation handlers included, so an actor cannot hold the state; it is of any type, which an atomic cannot hold.
+    private let state: Lock<State>
 
-  init(_ initial: State) {
-    self.state = Mutex(initial)
-  }
-
-  @discardableResult
-  func withCriticalRegion<R>(
-    _ critical: (inout State) throws -> R
-  ) rethrows -> R {
-    try self.state.withLock { state in
-      try critical(&state)
+    init(_ initial: State) {
+        // SAFETY: the caller gives the state up here, as the original's callers do; only the lock reaches it afterwards.
+        nonisolated(unsafe) let initial = initial
+        self.state = unsafe Lock(initial)
     }
-  }
-
-  func apply(criticalState newState: State) {
-    self.withCriticalRegion { actual in
-      actual = newState
-    }
-  }
-
-  var criticalState: State {
-    self.withCriticalRegion { $0 }
-  }
 }
 
-extension ManagedCriticalState: Sendable where State: Sendable { }
+extension ManagedCriticalState: Sendable where State: Sendable {}
+
+extension ManagedCriticalState {
+
+    @discardableResult
+    func withCriticalRegion<R>(_ critical: (inout State) throws -> R) rethrows -> R {
+        try self.state.withLock { state in
+            // SAFETY: a result that shares the state with the lock is a copy of a value; what is Sendable is checked where the state is declared.
+            nonisolated(unsafe) let result = try critical(&state)
+            return unsafe result
+        }
+    }
+
+    func apply(criticalState newState: State) {
+        self.withCriticalRegion { $0 = newState }
+    }
+
+    var criticalState: State {
+        self.withCriticalRegion { $0 }
+    }
+}

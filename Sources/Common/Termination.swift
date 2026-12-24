@@ -1,21 +1,14 @@
-//
-//  Termination.swift
-//  
-//
-//  Created by Thibault Wittemberg on 17/01/2022.
-//
+public enum Termination<Failure: Swift.Error>: Sendable {
+    case finished
+    case failure(Failure)
+}
 
-/// A signal that an async sequence doesn’t produce additional elements, either due to a normal ending or an error.
-public enum Termination<Failure: Error>: Sendable {
-  /// The sequence finished normally.
-  case finished
-  /// The sequence stopped emitting due to the indicated error.
-  case failure(Failure)
+extension Termination {
 
-  var isFinished: Bool {
-    if case .finished = self {
-      return true
+    var isFinished: Bool {
+        if case .finished = self {
+            return true
+        }
+        return false
     }
-    return false
-  }
 }

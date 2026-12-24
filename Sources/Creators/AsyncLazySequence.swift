@@ -1,42 +1,28 @@
-//
-//  AsyncLazySequence.swift
-//  
-//
-//  Created by Thibault Wittemberg on 01/01/2022.
-//
+public struct AsyncLazySequence<Base: Swift.Sequence>: AsyncSequence {
+    private var base: Base
 
-/// `AsyncLazySequence` is an AsyncSequence that outputs elements from a traditional Sequence.
-/// If the parent task is cancelled while iterating then the iteration finishes.
-///
-/// ```
-/// let fromSequence = AsyncLazySequence([1, 2, 3, 4, 5])
-///
-/// for await element in fromSequence {
-///   print(element) // will print 1 2 3 4 5
-/// }
-/// ```
-public struct AsyncLazySequence<Base: Sequence>: AsyncSequence {
-  public typealias Element = Base.Element
-  public typealias AsyncIterator = Iterator
-
-  private var base: Base
-
-  public init(_ base: Base) {
-    self.base = base
-  }
-
-  public func makeAsyncIterator() -> AsyncIterator {
-    Iterator(base: self.base.makeIterator())
-  }
-
-  public struct Iterator: AsyncIteratorProtocol {
-    var base: Base.Iterator
-
-    public mutating func next() async -> Base.Element? {
-      guard !Task.isCancelled else { return nil }
-      return self.base.next()
+    public init(_ base: Base) {
+        self.base = base
     }
-  }
+}
+
+extension AsyncLazySequence {
+    public typealias Element = Base.Element
+    public typealias AsyncIterator = Iterator
+
+    public func makeAsyncIterator() -> AsyncIterator {
+        Iterator(base: self.base.makeIterator())
+    }
+
+    public struct Iterator: AsyncIteratorProtocol {
+        var base: Base.Iterator
+
+        @concurrent
+        public mutating func next() async -> Base.Element? {
+            guard !Task.isCancelled else { return nil }
+            return self.base.next()
+        }
+    }
 }
 
 extension AsyncLazySequence: Sendable where Base: Sendable {}

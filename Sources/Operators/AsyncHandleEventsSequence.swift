@@ -1,160 +1,59 @@
-//
-//  AsyncSequence+HandleEvents.swift
-//  
-//
-//  Created by Thibault Wittemberg on 31/12/2021.
-//
-
-public extension AsyncSequence {
-  /// Performs the specified closures when async sequences events occur.
-  ///
-  /// ```
-  /// let sourceSequence = AsyncLazySequence([1, 2, 3, 4, 5])
-  /// let handledSequence = sourceSequence.handleEvents {
-  ///    print("Begin looping")
-  /// } onElement: { element in
-  ///    print("Element is \(element)")
-  /// } onCancel: {
-  ///    print("Cancelled")
-  /// } onFinish: { termination in
-  ///    print(termination)
-  /// }
-  ///
-  /// for try await element in handledSequence {}
-  ///
-  /// // will print:
-  /// // Begin looping
-  /// // Element is 1
-  /// // Element is 2
-  /// // Element is 3
-  /// // Element is 4
-  /// // Element is 5
-  /// // finished
-  /// ```
-  ///
-  /// - Parameters:
-  ///   - onStart: The operation to execute when the async sequence is first iterated.
-  ///   - onElement: The operation to execute on each element.
-  ///   - onCancel: The operation to execute when the task suppoerting the async sequence looping is cancelled.
-  ///   - onFinish: The operation to execute when the async sequence looping is finished,
-  ///   whether it is due to an error or a normal termination.
-  /// - Returns: The AsyncSequence that executes the `receiveElement` operation for each element of the source sequence.
-  func handleEvents(
-    onStart: (@Sendable () async -> Void)? = nil,
-    onElement: (@Sendable (Element) async -> Void)? = nil,
-    onCancel: (@Sendable () async -> Void)? = nil,
-    onFinish: (@Sendable (Termination<Error>) async -> Void)? = nil
-  ) -> AsyncHandleEventsSequence<Self> {
-    AsyncHandleEventsSequence(
-      self,
-      onStart: onStart,
-      onElement: onElement,
-      onCancel: onCancel,
-      onFinish: onFinish
-    )
-  }
+extension AsyncSequence {
+    public func handleEvents(
+        onStart: (@Sendable @concurrent () async -> Void)? = nil,
+        onElement: (@Sendable @concurrent (Element) async -> Void)? = nil,
+        onCancel: (@Sendable @concurrent () async -> Void)? = nil,
+        onFinish: (@Sendable @concurrent (Termination<any Swift.Error>) async -> Void)? = nil
+    ) -> AsyncHandleEventsSequence<Self> {
+        AsyncHandleEventsSequence(
+            self,
+            onStart: onStart,
+            onElement: onElement,
+            onCancel: onCancel,
+            onFinish: onFinish
+        )
+    }
 }
 
 public struct AsyncHandleEventsSequence<Base: AsyncSequence>: AsyncSequence {
-  public typealias Element = Base.Element
-  public typealias AsyncIterator = Iterator
+    var base: Base
 
-  var base: Base
-  let onStart: (@Sendable () async -> Void)?
-  let onElement: (@Sendable (Base.Element) async -> Void)?
-  let onCancel: (@Sendable () async -> Void)?
-  let onFinish: (@Sendable (Termination<Error>) async -> Void)?
+    let onStart: (@Sendable @concurrent () async -> Void)?
 
-  public init(
-    _ base: Base,
-    onStart: (@Sendable () async -> Void)?,
-    onElement: (@Sendable (Base.Element) async -> Void)?,
-    onCancel: (@Sendable () async -> Void)?,
-    onFinish: (@Sendable (Termination<Error>) async -> Void)?
-  ) {
-    self.base = base
-    self.onStart = onStart
-    self.onElement = onElement
-    self.onCancel = onCancel
-    self.onFinish = onFinish
-  }
+    let onElement: (@Sendable @concurrent (Base.Element) async -> Void)?
 
-  public func makeAsyncIterator() -> AsyncIterator {
-    Iterator(
-      base: self.base.makeAsyncIterator(),
-      onStart: self.onStart,
-      onElement: self.onElement,
-      onCancel: self.onCancel,
-      onFinish: self.onFinish
-    )
-  }
+    let onCancel: (@Sendable @concurrent () async -> Void)?
 
-  public struct Iterator: AsyncIteratorProtocol {
-    var base: Base.AsyncIterator
-
-    let onStart: (@Sendable () async -> Void)?
-    let onElement: (@Sendable (Base.Element) async -> Void)?
-    let onCancel: (@Sendable () async -> Void)?
-    let onFinish: (@Sendable (Termination<Error>) async -> Void)?
-
-    let onStartExecuted = ManagedCriticalState<Bool>(false)
+    let onFinish: (@Sendable @concurrent (Termination<any Swift.Error>) async -> Void)?
 
     public init(
-      base: Base.AsyncIterator,
-      onStart: (@Sendable () async -> Void)?,
-      onElement: (@Sendable (Base.Element) async -> Void)?,
-      onCancel: (@Sendable () async -> Void)?,
-      onFinish: (@Sendable (Termination<Error>) async -> Void)?
+        _ base: Base,
+        onStart: (@Sendable @concurrent () async -> Void)?,
+        onElement: (@Sendable @concurrent (Base.Element) async -> Void)?,
+        onCancel: (@Sendable @concurrent () async -> Void)?,
+        onFinish: (@Sendable @concurrent (Termination<any Swift.Error>) async -> Void)?
     ) {
-      self.base = base
-      self.onStart = onStart
-      self.onElement = onElement
-      self.onCancel = onCancel
-      self.onFinish = onFinish
+        self.base = base
+        self.onStart = onStart
+        self.onElement = onElement
+        self.onCancel = onCancel
+        self.onFinish = onFinish
     }
+}
 
-    public mutating func next() async rethrows -> Element? {
-      guard !Task.isCancelled else {
-        await self.onCancel?()
-        return nil
-      }
+extension AsyncHandleEventsSequence {
+    public typealias Element = Base.Element
+    public typealias AsyncIterator = Iterator
 
-      let shouldCallOnStart = self.onStartExecuted.withCriticalRegion { onStartExecuted -> Bool in
-        if !onStartExecuted {
-          onStartExecuted = true
-          return true
-        }
-        return false
-      }
-
-      if shouldCallOnStart {
-        await self.onStart?()
-      }
-
-      do {
-        let nextElement = try await self.base.next()
-
-        if let element = nextElement {
-          await self.onElement?(element)
-        } else {
-          if Task.isCancelled {
-            await self.onCancel?()
-          } else {
-            await self.onFinish?(.finished)
-          }
-        }
-
-        return nextElement
-      } catch let error as CancellationError {
-        await self.onCancel?()
-        throw error
-      } catch {
-        await self.onFinish?(.failure(error))
-        throw error
-      }
+    public func makeAsyncIterator() -> AsyncIterator {
+        Iterator(
+            base: self.base.makeAsyncIterator(),
+            onStart: self.onStart,
+            onElement: self.onElement,
+            onCancel: self.onCancel,
+            onFinish: self.onFinish
+        )
     }
-  }
 }
 
 extension AsyncHandleEventsSequence: Sendable where Base: Sendable {}
-extension AsyncHandleEventsSequence.Iterator: Sendable where Base.AsyncIterator: Sendable {}
