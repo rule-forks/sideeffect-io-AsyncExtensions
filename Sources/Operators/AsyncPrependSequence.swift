@@ -5,9 +5,6 @@ extension AsyncSequence {
 }
 
 public struct AsyncPrependSequence<Base: AsyncSequence>: AsyncSequence {
-    public typealias Element = Base.Element
-    public typealias AsyncIterator = Iterator
-
     private var base: Base
     private var prependElement: @Sendable () -> Element
 
@@ -17,13 +14,6 @@ public struct AsyncPrependSequence<Base: AsyncSequence>: AsyncSequence {
     ) {
         self.base = base
         self.prependElement = prependElement
-    }
-
-    public func makeAsyncIterator() -> AsyncIterator {
-        Iterator(
-            base: self.base.makeAsyncIterator(),
-            prependElement: self.prependElement
-        )
     }
 
     public struct Iterator: AsyncIteratorProtocol {
@@ -52,6 +42,18 @@ public struct AsyncPrependSequence<Base: AsyncSequence>: AsyncSequence {
 
             return try await self.base.next()
         }
+    }
+}
+
+extension AsyncPrependSequence {
+    public typealias Element = Base.Element
+    public typealias AsyncIterator = Iterator
+
+    public func makeAsyncIterator() -> AsyncIterator {
+        Iterator(
+            base: self.base.makeAsyncIterator(),
+            prependElement: self.prependElement
+        )
     }
 }
 

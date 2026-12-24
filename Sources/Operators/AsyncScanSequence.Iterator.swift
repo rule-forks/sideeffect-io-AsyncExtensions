@@ -16,14 +16,17 @@ extension AsyncScanSequence {
             self.currentValue = initialResult
             self.nextPartialResult = nextPartialResult
         }
-
-        @concurrent
-        public mutating func next() async rethrows -> Output? {
-            let nextUpstreamValue = try await self.base.next()
-            guard let nonNilNextUpstreamValue = nextUpstreamValue else { return nil }
-            self.currentValue = await self.nextPartialResult(self.currentValue, nonNilNextUpstreamValue)
-            return self.currentValue
-        }
     }
 }
+
+extension AsyncScanSequence.Iterator {
+    @concurrent
+    public mutating func next() async rethrows -> Output? {
+        let nextUpstreamValue = try await self.base.next()
+        guard let nonNilNextUpstreamValue = nextUpstreamValue else { return nil }
+        self.currentValue = await self.nextPartialResult(self.currentValue, nonNilNextUpstreamValue)
+        return self.currentValue
+    }
+}
+
 extension AsyncScanSequence.Iterator: Sendable where Base.AsyncIterator: Sendable, Output: Sendable {}
