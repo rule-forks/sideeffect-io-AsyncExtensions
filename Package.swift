@@ -15,7 +15,7 @@ let package = Package(
         .library(name: "AsyncExtensions", targets: ["AsyncExtensions"])
     ],
     dependencies: [
-        .package(url: "https://github.com/apple/swift-async-algorithms", from: "1.0.0"),
+        .package(url: "https://github.com/apple/swift-async-algorithms", .upToNextMinor(from: "1.0.0")),
         .package(url: "https://github.com/rule-codes/async", branch: "main", traits: ["Deque"]),
         .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Ring", "Sharing"]),
         .package(url: "https://github.com/rule-codes/deque", branch: "main"),

@@ -50,7 +50,7 @@ This works for a dependency that writes `.product(name: "AsyncExtensions", packa
 
 Name the branch `main`: there are no version tags until rule.codes' packages have theirs. It builds with Swift 6.4 for Linux and for macOS, iOS, tvOS, watchOS and visionOS 27.
 
-`Tests` holds the original's tests, unchanged, and one test that its author added after 0.7. They read some of the original's internal names, so this package keeps those names, among them `ManagedCriticalState` and `Awaiting`. Its own tests are in `Tests/Fork`.
+`Tests` holds the original's tests, unchanged, and one test that its author added after 0.7. They read some of the original's internal names, so this package keeps those names, among them `ManagedCriticalState` and `Awaiting`. Its own tests are in `Tests/Fork`. The tests take swift-async-algorithms 1.0, the version that the original's lock file names. From 1.1 on that library has a `flatMapLatest` of its own, which `AsyncFlatMapLatestLifetimeTests` then calls in place of this one, and the test fails for the original too. A project that takes this package does not take that dependency.
 
 No rule.codes package depends on this one.
 
