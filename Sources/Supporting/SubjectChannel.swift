@@ -1,3 +1,4 @@
+@usableFromInline
 protocol SubjectChannel<Element>: AnyObject, Sendable {
     associatedtype Element: Sendable
     associatedtype Ending: Swift.Error

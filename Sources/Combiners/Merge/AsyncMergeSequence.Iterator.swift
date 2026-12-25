@@ -1,8 +1,10 @@
 extension AsyncMergeSequence {
 
     public struct Iterator: AsyncIteratorProtocol {
+        @usableFromInline
         let bases: RegulatedBases<Element>?
 
+        @inlinable
         init(bases: [Base]) {
             let remaining = ManagedCriticalState(bases.count)
             self.bases =
@@ -25,6 +27,7 @@ extension AsyncMergeSequence {
         }
 
         @concurrent
+        @inlinable
         public mutating func next() async rethrows -> Element? {
             try await self.bases?.next()?.reached()
         }

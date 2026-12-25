@@ -1,4 +1,5 @@
 extension BufferedState {
+    @usableFromInline
     enum Standing {
         case idle
 

@@ -1,8 +1,10 @@
+@usableFromInline
 struct Demand: Sendable {
-    private let state = ManagedCriticalState(State.idle)
+    @usableFromInline let state = ManagedCriticalState(State.idle)
 }
 
 extension Demand {
+    @inlinable
     func isAwaited() async -> Bool {
         await withCheckedContinuation { continuation in
             let answer = self.state.withCriticalRegion { state -> Bool? in
@@ -19,6 +21,7 @@ extension Demand {
         }
     }
 
+    @inlinable
     func request() {
         let continuation = self.state.withCriticalRegion { state -> CheckedContinuation<Bool, Never>? in
             switch state {
@@ -36,12 +39,14 @@ extension Demand {
         continuation?.resume(returning: true)
     }
 
+    @inlinable
     func satisfy() {
         self.state.withCriticalRegion { state in
             if case .active = state { state = .idle }
         }
     }
 
+    @inlinable
     func finish() {
         let continuation = self.state.withCriticalRegion { state -> CheckedContinuation<Bool, Never>? in
             defer { state = .finished }

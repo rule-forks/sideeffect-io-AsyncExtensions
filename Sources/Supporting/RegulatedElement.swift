@@ -1,3 +1,4 @@
+@usableFromInline
 enum RegulatedElement<Element> {
     case termination
     case element(result: Result<Element, any Swift.Error>)

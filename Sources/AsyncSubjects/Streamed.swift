@@ -1,7 +1,9 @@
 @propertyWrapper
 public struct Streamed<Element> where Element: Sendable {
+    @usableFromInline
     let currentValue: AsyncCurrentValueSubject<Element>
 
+    @inlinable
     public init(wrappedValue: Element) {
         self.currentValue = AsyncCurrentValueSubject<Element>(wrappedValue)
         self.wrappedValue = wrappedValue
@@ -13,6 +15,7 @@ public struct Streamed<Element> where Element: Sendable {
         }
     }
 
+    @inlinable
     public var projectedValue: AnyAsyncSequence<Element> {
         self.currentValue.eraseToAnyAsyncSequence()
     }

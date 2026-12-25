@@ -1,7 +1,9 @@
 public final class AsyncThrowingPassthroughSubject<Element, Failure: Swift.Error>: AsyncSubject where Element: Sendable {
 
+    @usableFromInline
     let state: ManagedCriticalState<SubjectState<AsyncThrowingBufferedChannel<Element, any Swift.Error>, NoHistory<Element>>>
 
+    @inlinable
     public init() {
         self.state = ManagedCriticalState(SubjectState(history: NoHistory()))
     }
@@ -10,10 +12,12 @@ public final class AsyncThrowingPassthroughSubject<Element, Failure: Swift.Error
 extension AsyncThrowingPassthroughSubject {
     public typealias AsyncIterator = Iterator
 
+    @inlinable
     public func send(_ element: Element) {
         self.accept(element)
     }
 
+    @inlinable
     public func send(_ termination: Termination<Failure>) {
         switch termination {
         case .finished: self.terminate(.finished)
@@ -21,6 +25,7 @@ extension AsyncThrowingPassthroughSubject {
         }
     }
 
+    @inlinable
     public func makeAsyncIterator() -> AsyncIterator {
         Iterator(subscription: self.subscribe())
     }

@@ -1,3 +1,4 @@
+@usableFromInline
 protocol History<Element>: Sendable {
     associatedtype Element: Sendable
 

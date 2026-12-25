@@ -1,3 +1,4 @@
+@usableFromInline
 protocol SubjectCore: AnyObject, Sendable {
     associatedtype Channel: SubjectChannel
     associatedtype Kept: History where Kept.Element == Channel.Element
@@ -6,6 +7,7 @@ protocol SubjectCore: AnyObject, Sendable {
 }
 
 extension SubjectCore {
+    @inlinable
     func accept(_ element: Channel.Element) {
         let shouldDrain = self.state.withCriticalRegion { state in
             guard state.terminalState == nil else { return false }
@@ -18,6 +20,7 @@ extension SubjectCore {
         if shouldDrain { self.drainDeliveries() }
     }
 
+    @inlinable
     func terminate(_ termination: Termination<Channel.Ending>) {
         let shouldDrain = self.state.withCriticalRegion { state in
             guard state.terminalState == nil else { return false }
@@ -32,10 +35,12 @@ extension SubjectCore {
         if shouldDrain { self.drainDeliveries() }
     }
 
+    @inlinable
     func drainDeliveries() {
         while let delivery = self.state.withCriticalRegion({ $0.deliveries.next() }) { delivery() }
     }
 
+    @inlinable
     func subscribe() -> SubjectSubscription<Channel> {
         let channel = Channel()
         let id = self.state.withCriticalRegion { state -> Int? in

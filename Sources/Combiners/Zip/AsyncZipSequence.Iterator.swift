@@ -1,8 +1,10 @@
 extension AsyncZipSequence {
 
     public struct Iterator: AsyncIteratorProtocol {
+        @usableFromInline
         let bases: RegulatedBases<Element>
 
+        @inlinable
         init(_ bases: [Base]) {
             let count = bases.count
             let row = ManagedCriticalState<[Int: Base.Element]>([:])
@@ -27,6 +29,7 @@ extension AsyncZipSequence {
         }
 
         @concurrent
+        @inlinable
         public func next() async rethrows -> Element? {
             try await self.bases.next()?.reached()
         }

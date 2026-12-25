@@ -1,5 +1,6 @@
 extension Demand {
-    enum State {
+    @usableFromInline
+    enum State: Sendable {
         case idle
 
         case suspended(CheckedContinuation<Bool, Never>)

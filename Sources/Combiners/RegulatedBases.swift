@@ -1,11 +1,13 @@
+@usableFromInline
 struct RegulatedBases<Output>: Sendable {
 
-    private let isClosed = ManagedCriticalState(false)
-    private let outputs: Outputs
-    private let request: @Sendable () -> Void
-    private let task: Task<Void, Never>
+    @usableFromInline let isClosed = ManagedCriticalState(false)
+    @usableFromInline let outputs: Outputs
+    @usableFromInline let request: @Sendable () -> Void
+    @usableFromInline let task: Task<Void, Never>
 
     @diagnose(SendableMetatypes, as: ignored, reason: "The original's API does not ask that the base conforms outside every actor.")
+    @inlinable
     init<Base: AsyncSequence>(
         _ bases: [Base],
         forward: @escaping @Sendable (Int, RegulatedElement<Base.Element>, Outputs) -> Void
@@ -29,6 +31,7 @@ struct RegulatedBases<Output>: Sendable {
 }
 
 extension RegulatedBases {
+    @inlinable
     func next() async -> Result<Output, any Swift.Error>? {
         await withTaskCancellationHandler {
             self.request()
@@ -43,7 +46,7 @@ extension RegulatedBases {
         }
     }
 
-    private func close() {
+    @usableFromInline func close() {
         self.isClosed.apply(criticalState: true)
         self.outputs.finish()
         self.task.cancel()
@@ -51,5 +54,6 @@ extension RegulatedBases {
 }
 
 extension RegulatedBases {
+    @usableFromInline
     typealias Outputs = AsyncBufferedChannel<RegulatedElement<Output>>
 }

@@ -1,8 +1,10 @@
+@usableFromInline
 final class Regulator<Base: AsyncSequence> {
-    private let base: Base
-    private let demand = Demand()
-    private let onNextRegulatedElement: @Sendable (RegulatedElement<Base.Element>) -> Void
+    @usableFromInline let base: Base
+    @usableFromInline let demand = Demand()
+    @usableFromInline let onNextRegulatedElement: @Sendable (RegulatedElement<Base.Element>) -> Void
 
+    @inlinable
     init(
         _ base: Base,
         onNextRegulatedElement: @escaping @Sendable (RegulatedElement<Base.Element>) -> Void
@@ -17,6 +19,7 @@ extension Regulator: @unchecked Sendable {}
 
 extension Regulator {
     @concurrent
+    @inlinable
     func iterate() async {
         await withTaskCancellationHandler {
             var iterator = self.base.makeAsyncIterator()
@@ -39,5 +42,6 @@ extension Regulator {
         }
     }
 
+    @inlinable
     func requestNextRegulatedElement() { self.demand.request() }
 }
