@@ -48,7 +48,7 @@ let package = Package(
                 .product(name: "AsyncAlgorithms", package: "swift-async-algorithms"),
             ],
             path: "Tests",
-            exclude: ["Fork"],
+            exclude: ["Fork", "Same Input"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .testTarget(
