@@ -2,10 +2,10 @@ extension AsyncCurrentValueSubject {
 
     public struct Iterator: AsyncSubjectIterator {
         @usableFromInline
-        let subscription: SubjectSubscription<AsyncBufferedChannel<Element>>
+        let subscription: SubjectSubscription<AsyncBufferedChannel<Element>, CurrentHistory<Element>>
 
         @inlinable
-        init(subscription: SubjectSubscription<AsyncBufferedChannel<Element>>) { self.subscription = subscription }
+        init(subscription: SubjectSubscription<AsyncBufferedChannel<Element>, CurrentHistory<Element>>) { self.subscription = subscription }
     }
 }
 

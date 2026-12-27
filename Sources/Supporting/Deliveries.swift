@@ -8,22 +8,31 @@ import Store
 
 @usableFromInline
 struct Deliveries: Sendable {
-    @usableFromInline var pending: Deque<Buffer<Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<@Sendable () -> Void>>.Ring>.Shared> = Deque()
+    @usableFromInline var first: (@Sendable () -> Void)?
+    @usableFromInline var pending: Deque<Buffer<Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<@Sendable () -> Void>>.Ring>.Shared>?
     @usableFromInline var isDraining = false
 }
 
 extension Deliveries {
     @inlinable
     mutating func enqueue(_ delivery: @escaping @Sendable () -> Void) -> Bool {
-        self.pending.push(delivery, to: .back)
-        guard !self.isDraining else { return false }
-        self.isDraining = true
-        return true
+        guard self.isDraining else {
+            self.isDraining = true
+            self.first = delivery
+            return true
+        }
+        if self.pending == nil { self.pending = Deque() }
+        self.pending?.push(delivery, to: .back)
+        return false
     }
 
     @inlinable
     mutating func next() -> (@Sendable () -> Void)? {
-        guard let delivery = self.pending.take(from: .front) else {
+        if let delivery = self.first {
+            self.first = nil
+            return delivery
+        }
+        guard let delivery = self.pending?.take(from: .front) else {
             self.isDraining = false
             return nil
         }

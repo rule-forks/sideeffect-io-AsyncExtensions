@@ -2,10 +2,10 @@ extension AsyncReplaySubject {
 
     public struct Iterator: AsyncSubjectIterator {
         @usableFromInline
-        let subscription: SubjectSubscription<AsyncBufferedChannel<Element>>
+        let subscription: SubjectSubscription<AsyncBufferedChannel<Element>, NewestHistory<Element>>
 
         @inlinable
-        init(subscription: SubjectSubscription<AsyncBufferedChannel<Element>>) { self.subscription = subscription }
+        init(subscription: SubjectSubscription<AsyncBufferedChannel<Element>, NewestHistory<Element>>) { self.subscription = subscription }
     }
 }
 

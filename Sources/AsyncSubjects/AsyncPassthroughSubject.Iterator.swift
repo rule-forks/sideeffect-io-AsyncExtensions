@@ -2,10 +2,10 @@ extension AsyncPassthroughSubject {
 
     public struct Iterator: AsyncSubjectIterator {
         @inlinable
-        init(subscription: SubjectSubscription<AsyncBufferedChannel<Element>>) { self.subscription = subscription }
+        init(subscription: SubjectSubscription<AsyncBufferedChannel<Element>, NoHistory<Element>>) { self.subscription = subscription }
 
         @usableFromInline
-        let subscription: SubjectSubscription<AsyncBufferedChannel<Element>>
+        let subscription: SubjectSubscription<AsyncBufferedChannel<Element>, NoHistory<Element>>
     }
 }
 

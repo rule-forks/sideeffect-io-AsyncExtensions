@@ -2,10 +2,10 @@ extension AsyncThrowingReplaySubject {
 
     public struct Iterator: AsyncSubjectIterator {
         @usableFromInline
-        let subscription: SubjectSubscription<AsyncThrowingBufferedChannel<Element, any Swift.Error>>
+        let subscription: SubjectSubscription<AsyncThrowingBufferedChannel<Element, any Swift.Error>, NewestHistory<Element>>
 
         @inlinable
-        init(subscription: SubjectSubscription<AsyncThrowingBufferedChannel<Element, any Swift.Error>>) { self.subscription = subscription }
+        init(subscription: SubjectSubscription<AsyncThrowingBufferedChannel<Element, any Swift.Error>, NewestHistory<Element>>) { self.subscription = subscription }
     }
 }
 

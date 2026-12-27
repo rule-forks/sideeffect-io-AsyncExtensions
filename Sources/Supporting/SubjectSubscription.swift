@@ -1,16 +1,28 @@
 @usableFromInline
-final class SubjectSubscription<Channel: SubjectChannel>: Sendable {
+final class SubjectSubscription<Channel: SubjectChannel, Kept: History>: Sendable where Kept.Element == Channel.Element {
     @usableFromInline
     let channel: Channel
     @usableFromInline
-    let unregister: @Sendable () -> Void
+    let state: ManagedCriticalState<SubjectState<Channel, Kept>>?
+    @usableFromInline
+    let id: Int
 
     @inlinable
-    init(channel: Channel, unregister: @escaping @Sendable () -> Void) {
+    init(channel: Channel, state: ManagedCriticalState<SubjectState<Channel, Kept>>?, id: Int) {
         self.channel = channel
-        self.unregister = unregister
+        self.state = state
+        self.id = id
     }
 
     @inlinable
     deinit { self.unregister() }
+}
+
+extension SubjectSubscription {
+    @inlinable
+    func unregister() {
+        self.state?.withCriticalRegion { state in
+            state.channels[self.id] = nil
+        }
+    }
 }

@@ -41,7 +41,7 @@ extension SubjectCore {
     }
 
     @inlinable
-    func subscribe() -> SubjectSubscription<Channel> {
+    func subscribe() -> SubjectSubscription<Channel, Kept> {
         let channel = Channel()
         let id = self.state.withCriticalRegion { state -> Int? in
             if let termination = state.terminalState {
@@ -53,11 +53,6 @@ extension SubjectCore {
             state.channels[state.ids] = channel
             return state.ids
         }
-        return SubjectSubscription(channel: channel) { [state] in
-            guard let id else { return }
-            state.withCriticalRegion { state in
-                state.channels[id] = nil
-            }
-        }
+        return SubjectSubscription(channel: channel, state: id == nil ? nil : self.state, id: id ?? 0)
     }
 }
