@@ -1,3 +1,5 @@
+import Synchronization
+
 extension AsyncMulticastSequence {
 
     public struct Iterator: AsyncIteratorProtocol, Sendable {
@@ -7,14 +9,11 @@ extension AsyncMulticastSequence {
 
         var connectedGateIterator: AsyncReplaySubject<Void>.AsyncIterator
 
-        let isConnected: ManagedCriticalState<Bool>
-
         @concurrent
         public mutating func next() async rethrows -> Element? {
             guard !Task.isCancelled else { return nil }
 
-            let isConnected = self.isConnected.withCriticalRegion { $0 }
-            if !isConnected {
+            if !self.asyncMulticastSequence.isConnected.load(ordering: .acquiring) {
                 await self.connectedGateIterator.next()
             }
             guard !Task.isCancelled else { return nil }

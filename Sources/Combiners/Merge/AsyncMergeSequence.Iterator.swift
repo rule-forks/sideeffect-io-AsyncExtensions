@@ -9,7 +9,7 @@ extension AsyncMergeSequence {
             self.bases =
                 bases.isEmpty
                 ? nil
-                : RegulatedBases(bases) { _, element, outputs in
+                : RegulatedBases(bases) { element, outputs in
                     switch element {
                     case .element(let result):
                         outputs.send(element)

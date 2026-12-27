@@ -9,23 +9,21 @@ protocol SubjectCore: AnyObject, Sendable {
 extension SubjectCore {
     @inlinable
     func accept(_ element: Channel.Element) {
-        let direct = self.state.withCriticalRegion { state -> (one: Channel?, many: [Channel])? in
+        let direct = self.state.withCriticalRegion { state -> [Channel]? in
             guard state.terminalState == nil else { return nil }
             state.history.keep(element)
+            let channels = state.channels.values
             guard state.deliveries.isDraining else {
                 state.deliveries.isDraining = true
-                guard state.channels.count > 1 else { return (state.channels.first?.value, []) }
-                return (nil, Array(state.channels.values))
+                return channels
             }
-            let channels = Array(state.channels.values)
             _ = state.deliveries.enqueue {
-                for channel in channels { channel.send(element) }
+                for reader in channels { reader.send(element) }
             }
             return nil
         }
         guard let direct else { return }
-        direct.one?.send(element)
-        for channel in direct.many { channel.send(element) }
+        for reader in direct { reader.send(element) }
         self.drainDeliveries()
     }
 
@@ -35,10 +33,10 @@ extension SubjectCore {
             guard state.terminalState == nil else { return false }
             state.terminalState = termination
             state.history.end()
-            let channels = Array(state.channels.values)
-            state.channels.removeAll()
+            let channels = state.channels.values
+            state.channels.values = []
             return state.deliveries.enqueue {
-                for channel in channels { channel.end(termination) }
+                for reader in channels { reader.end(termination) }
             }
         }
         if shouldDrain { self.drainDeliveries() }
@@ -52,16 +50,15 @@ extension SubjectCore {
     @inlinable
     func subscribe() -> SubjectSubscription<Channel, Kept> {
         let channel = Channel()
-        let id = self.state.withCriticalRegion { state -> Int? in
+        let isRead = self.state.withCriticalRegion { state in
             if let termination = state.terminalState {
                 channel.end(termination)
-                return nil
+                return false
             }
             for element in state.history.elements { channel.send(element) }
-            state.ids += 1
-            state.channels[state.ids] = channel
-            return state.ids
+            state.channels.values.append(channel)
+            return true
         }
-        return SubjectSubscription(channel: channel, state: id == nil ? nil : self.state, id: id ?? 0)
+        return SubjectSubscription(channel: channel, state: isRead ? self.state : nil)
     }
 }

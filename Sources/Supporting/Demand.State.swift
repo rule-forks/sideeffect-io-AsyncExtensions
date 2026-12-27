@@ -1,9 +1,11 @@
+public import Async_Continuation
+
 extension Demand {
     @usableFromInline
     enum State: Sendable {
         case idle
 
-        case suspended(CheckedContinuation<Bool, Never>)
+        case suspended(Async.Continuation<Bool>)
 
         case active
 

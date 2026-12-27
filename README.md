@@ -12,7 +12,8 @@ Code that is written against the original builds against this package when its m
 |---|---|
 | `AsyncBufferedChannel`, `AsyncThrowingBufferedChannel` | `Async.Channel` of rule.codes' [async](https://github.com/rule-codes/async), without a bound, with its receiver shared by all readers |
 | `AsyncPassthroughSubject`, `AsyncCurrentValueSubject`, `AsyncReplaySubject` and their throwing forms, `Streamed` | the original's order of delivery, written once for all six, over one such channel per reader; what waits for delivery stands in rule.codes' [deque](https://github.com/rule-codes/deque) |
-| `merge`, `zip` | one reader task for each sequence, as in the original, that hands its elements over through such a channel |
+| `merge` | one reader task for each sequence, as in the original, that hands its elements over through such a channel |
+| `zip` | one reader task for each sequence, as in the original, that fills one row behind a lock |
 | `multicast`, `share`, `switchToLatest`, `flatMapLatest`, `withLatest(from:)` | the original's code |
 | `AsyncJustSequence`, `AsyncThrowingJustSequence`, `AsyncFailSequence`, `AsyncEmptySequence`, `AsyncLazySequence`, `AsyncBufferedTimerSequence` | the original's code |
 | `scan`, `prepend`, `handleEvents`, `mapToResult`, `assign`, `collect`, `eraseToAnyAsyncSequence` | the original's code |

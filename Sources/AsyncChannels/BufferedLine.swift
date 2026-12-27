@@ -5,12 +5,12 @@ public import Lock
 struct BufferedLine<Element: Sendable, Failure: Swift.Error>: ~Copyable, Sendable {
     // SAFETY: send, finish and fail are synchronous in the original's API, so an actor cannot hold the sender; an end consumes it, which an atomic cannot do.
     @usableFromInline let sender: Lock<Async.Channel<Element, Failure>.Sender?>
-    @usableFromInline let receiver: Async.Channel<Element, Failure>.Receiver.Shared
+    @usableFromInline let receiver: Async.Channel<Element, Failure>.Receiver.Held
 
     @inlinable
     init() {
         let ends = Async.Channel<Element, Failure>.unbounded()
-        self.receiver = ends.receiver.share()
+        self.receiver = ends.receiver.hold()
         self.sender = Lock(ends.sender)
     }
 }

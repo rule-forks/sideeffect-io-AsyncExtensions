@@ -29,6 +29,7 @@ let package = Package(
             name: "AsyncExtensions",
             dependencies: [
                 .product(name: "Async Channel", package: "async"),
+                .product(name: "Async Continuation", package: "async"),
                 .product(name: "Buffer", package: "buffer"),
                 .product(name: "Buffer Ring", package: "buffer"),
                 .product(name: "Buffer Sharing", package: "buffer"),
@@ -48,7 +49,7 @@ let package = Package(
                 .product(name: "AsyncAlgorithms", package: "swift-async-algorithms"),
             ],
             path: "Tests",
-            exclude: ["Fork", "Same Input"],
+            exclude: ["Allocations", "Fork", "Same Input"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .testTarget(

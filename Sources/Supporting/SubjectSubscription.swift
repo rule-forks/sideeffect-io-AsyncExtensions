@@ -4,14 +4,11 @@ final class SubjectSubscription<Channel: SubjectChannel, Kept: History>: Sendabl
     let channel: Channel
     @usableFromInline
     let state: ManagedCriticalState<SubjectState<Channel, Kept>>?
-    @usableFromInline
-    let id: Int
 
     @inlinable
-    init(channel: Channel, state: ManagedCriticalState<SubjectState<Channel, Kept>>?, id: Int) {
+    init(channel: Channel, state: ManagedCriticalState<SubjectState<Channel, Kept>>?) {
         self.channel = channel
         self.state = state
-        self.id = id
     }
 
     @inlinable
@@ -21,8 +18,6 @@ final class SubjectSubscription<Channel: SubjectChannel, Kept: History>: Sendabl
 extension SubjectSubscription {
     @inlinable
     func unregister() {
-        self.state?.withCriticalRegion { state in
-            state.channels[self.id] = nil
-        }
+        self.state?.withCriticalRegion { $0.channels.remove(self.channel) }
     }
 }

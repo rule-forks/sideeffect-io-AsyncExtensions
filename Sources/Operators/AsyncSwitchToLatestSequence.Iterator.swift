@@ -1,3 +1,5 @@
+internal import Async_Continuation
+
 extension AsyncSwitchToLatestSequence {
 
     public struct Iterator: AsyncIteratorProtocol {
@@ -22,7 +24,8 @@ extension AsyncSwitchToLatestSequence {
 
             return try await withTaskCancellationHandler {
                 while true {
-                    let childTask = await withCheckedContinuation { [state] (continuation: CheckedContinuation<Task<ChildValue?, Never>?, Never>) in
+                    let childTask = await unsafe withUnsafeContinuation { [state] (suspended: UnsafeContinuation<Task<ChildValue?, Never>?, Never>) in
+                        let continuation = unsafe Async.Continuation(suspended)
                         let decision = state.withCriticalRegion { state -> NextDecision in
                             switch state.base {
                             case .cancelled:
@@ -244,10 +247,10 @@ extension AsyncSwitchToLatestSequence.Iterator {
     static func cancel(baseTask: Task<Void, Never>?, state: ManagedCriticalState<State>) {
         let cancellation = state.withCriticalRegion {
             state -> (
-                continuation: CheckedContinuation<Task<ChildValue?, Never>?, Never>?,
+                continuation: Async.Continuation<Task<ChildValue?, Never>?>?,
                 childTask: Task<ChildValue?, Never>?
             ) in
-            let continuation: CheckedContinuation<Task<ChildValue?, Never>?, Never>?
+            let continuation: Async.Continuation<Task<ChildValue?, Never>?>?
             if case .waitingForChildIterator(let waiting) = state.base {
                 continuation = waiting
             } else {

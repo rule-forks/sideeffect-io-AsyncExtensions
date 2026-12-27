@@ -1,10 +1,12 @@
+internal import Async_Continuation
+
 extension AsyncSwitchToLatestSequence.Iterator {
     enum BaseState {
         case notStarted
 
         case idle
 
-        case waitingForChildIterator(CheckedContinuation<Task<ChildValue?, Never>?, Never>)
+        case waitingForChildIterator(Async.Continuation<Task<ChildValue?, Never>?>)
 
         case newChildIteratorAvailable(Result<Base.Element.AsyncIterator, any Swift.Error>)
 

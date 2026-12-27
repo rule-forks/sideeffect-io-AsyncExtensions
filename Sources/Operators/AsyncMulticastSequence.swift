@@ -1,3 +1,5 @@
+import Synchronization
+
 extension AsyncSequence {
     public func multicast<S: AsyncSubject>(_ subject: S) -> AsyncMulticastSequence<Self, S>
     where S.Element == Element, S.Failure == any Swift.Error {
@@ -11,7 +13,7 @@ where Base.Element == Subject.Element, Subject.Failure == any Swift.Error, Base.
 
     let connectedGate = AsyncReplaySubject<Void>(bufferSize: 1)
 
-    let isConnected = ManagedCriticalState<Bool>(false)
+    let isConnected = Atomic(false)
 
     public init(_ base: Base, subject: Subject) {
         self.upstream = SharedUpstream(base.makeAsyncIterator(), subject: subject)
@@ -22,15 +24,15 @@ extension AsyncMulticastSequence {
     public typealias Element = Base.Element
     public typealias AsyncIterator = Iterator
 
-    var state: ManagedCriticalState<SharedUpstream<Base.AsyncIterator, Subject>.State> { self.upstream.state }
+    var state: SharedUpstream<Base.AsyncIterator, Subject> { self.upstream }
 
     public func autoconnect() -> Self {
-        self.isConnected.apply(criticalState: true)
+        self.isConnected.store(true, ordering: .releasing)
         return self
     }
 
     public func connect() {
-        self.isConnected.apply(criticalState: true)
+        self.isConnected.store(true, ordering: .releasing)
         self.connectedGate.send(())
     }
 
@@ -43,8 +45,7 @@ extension AsyncMulticastSequence {
         return Iterator(
             asyncMulticastSequence: self,
             subjectIterator: self.upstream.subject.makeAsyncIterator(),
-            connectedGateIterator: self.connectedGate.makeAsyncIterator(),
-            isConnected: self.isConnected
+            connectedGateIterator: self.connectedGate.makeAsyncIterator()
         )
     }
 }

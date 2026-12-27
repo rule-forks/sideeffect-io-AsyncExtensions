@@ -1,11 +1,14 @@
+internal import Lock
+
 final class SharedUpstream<Iterator: AsyncIteratorProtocol & Sendable, Subject: AsyncSubject>
 where Iterator.Element == Subject.Element, Subject.Failure == any Swift.Error {
-    let state: ManagedCriticalState<State>
+    // SAFETY: the original's API connects, pulls and sends from synchronous code, so no actor can hold the iterator; it is of any type, which an atomic cannot hold.
+    let state: Lock<State>
 
     let subject: Subject
 
     init(_ iterator: Iterator, subject: Subject) {
-        self.state = ManagedCriticalState(.available(iterator))
+        self.state = Lock(.available(iterator))
         self.subject = subject
     }
 }
@@ -14,8 +17,10 @@ where Iterator.Element == Subject.Element, Subject.Failure == any Swift.Error {
 extension SharedUpstream: @unchecked Sendable {}
 
 extension SharedUpstream {
+    func withCriticalRegion<R: Sendable>(_ critical: (inout State) -> R) -> R { unsafe self.state.unchecked(critical) }
+
     func claim() -> Iterator? {
-        self.state.withCriticalRegion { state in
+        self.withCriticalRegion { state in
             guard case .available(let iterator) = state else { return nil }
             state = .busy
             return iterator
@@ -30,7 +35,7 @@ extension SharedUpstream {
         } catch {
             result = .failure(error)
         }
-        self.state.withCriticalRegion { state in
+        self.withCriticalRegion { state in
             switch result {
             case .success(.some(let element)): self.subject.send(element)
             case .success(.none): self.subject.send(.finished)

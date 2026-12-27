@@ -5,9 +5,7 @@ struct SubjectState<Channel: SubjectChannel, Kept: History>: Sendable where Kept
     @usableFromInline
     var history: Kept
     @usableFromInline
-    var channels: [Int: Channel] = [:]
-    @usableFromInline
-    var ids = 0
+    var channels = Readers<Channel>()
     @usableFromInline
     var deliveries = Deliveries()
 

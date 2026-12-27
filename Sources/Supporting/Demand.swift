@@ -1,3 +1,4 @@
+public import Async_Continuation
 public import Lock
 
 @usableFromInline
@@ -12,7 +13,8 @@ struct Demand: ~Copyable, Sendable {
 extension Demand {
     @inlinable
     func isAwaited() async -> Bool {
-        await withCheckedContinuation { continuation in
+        await unsafe withUnsafeContinuation { suspended in
+            let continuation = unsafe Async.Continuation(suspended)
             let answer = self.state.withLock { state -> Bool? in
                 switch state {
                 case .idle:
@@ -29,7 +31,7 @@ extension Demand {
 
     @inlinable
     func request() {
-        let continuation = self.state.withLock { state -> CheckedContinuation<Bool, Never>? in
+        let continuation = self.state.withLock { state -> Async.Continuation<Bool>? in
             switch state {
             case .suspended(let continuation):
                 state = .active
@@ -54,7 +56,7 @@ extension Demand {
 
     @inlinable
     func finish() {
-        let continuation = self.state.withLock { state -> CheckedContinuation<Bool, Never>? in
+        let continuation = self.state.withLock { state -> Async.Continuation<Bool>? in
             defer { state = .finished }
             guard case .suspended(let continuation) = state else { return nil }
             return continuation

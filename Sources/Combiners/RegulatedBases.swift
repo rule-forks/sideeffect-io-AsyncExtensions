@@ -9,11 +9,11 @@ struct RegulatedBases<Output>: Sendable {
     @inlinable
     init<Base: AsyncSequence>(
         _ bases: [Base],
-        forward: @escaping @Sendable (Int, RegulatedElement<Base.Element>, Outputs) -> Void
+        forward: @escaping @Sendable (RegulatedElement<Base.Element>, Outputs) -> Void
     ) {
         let outputs = Outputs(running: bases.count)
-        let regulators = bases.enumerated().map { index, base in
-            Regulator(base) { element in forward(index, element, outputs) }
+        let regulators = bases.map { base in
+            Regulator(base) { element in forward(element, outputs) }
         }
         self.outputs = outputs
         self.request = {
