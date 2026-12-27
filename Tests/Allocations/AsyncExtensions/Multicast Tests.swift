@@ -22,7 +22,6 @@
         @Test
         func `A multicast sequence is connected and read`() {
             let sequence = AsyncMulticastSequence(Ones.endless, subject: AsyncThrowingPassthroughSubject<Int, any Error>())
-            var iterator = sequence.makeAsyncIterator()
             Self.record("AsyncMulticastSequence.connect()", expected: 4) {
                 sequence.connect()
             }
@@ -31,6 +30,17 @@
             }
             Self.record("AsyncMulticastSequence.makeAsyncIterator()", expected: 11) {
                 Benchmark.consume(sequence.makeAsyncIterator())
+            }
+        }
+
+        @Test
+        func `A multicast reader gets an element`() async {
+            let sequence = AsyncMulticastSequence(Ones.endless, subject: AsyncThrowingPassthroughSubject<Int, any Error>())
+            var iterator = sequence.makeAsyncIterator()
+            sequence.connect()
+            // WHY: the upstream's task races the reader, and a path the process takes for the first time allocates what later runs do not.
+            for _ in 0..<64 {
+                do { Benchmark.consume(try await iterator.next()) } catch { Benchmark.consume(error) }
             }
             Self.settled("AsyncMulticastSequence.Iterator.next()", expected: 9) {
                 do { Benchmark.consume(try await iterator.next()) } catch { Benchmark.consume(error) }

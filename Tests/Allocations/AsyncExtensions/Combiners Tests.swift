@@ -43,9 +43,11 @@
         }
 
         @Test
-        func `Zipped sequences are read`() {
+        func `Zipped sequences are read`() async {
             let ended = zip(Ones.none, Ones.none)
             let iterator = zip(Ones.endless, Ones.endless).makeAsyncIterator()
+            // WHY: the tasks of the bases race the reader, and a path the process takes for the first time allocates what later runs do not.
+            for _ in 0..<64 { Benchmark.consume(await ended.makeAsyncIterator().next()) }
             Self.settled("AsyncZipSequence.makeAsyncIterator()", expected: 10) {
                 Benchmark.consume(await ended.makeAsyncIterator().next())
             }
@@ -55,8 +57,13 @@
         }
 
         @Test
-        func `Merged sequences are read`() {
+        func `Merged sequences are read`() async {
             let ended = merge(Ones.none, Ones.none)
+            // WHY: the tasks of the bases race the reader, and a path the process takes for the first time allocates what later runs do not.
+            for _ in 0..<64 {
+                var iterator = ended.makeAsyncIterator()
+                Benchmark.consume(await iterator.next())
+            }
             Self.settled("AsyncMergeSequence.makeAsyncIterator()", expected: 17) {
                 var iterator = ended.makeAsyncIterator()
                 Benchmark.consume(await iterator.next())
