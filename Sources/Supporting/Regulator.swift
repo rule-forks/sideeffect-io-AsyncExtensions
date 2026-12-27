@@ -19,6 +19,7 @@ extension Regulator: @unchecked Sendable {}
 
 extension Regulator {
     @concurrent
+    @diagnose(SendableMetatypes, as: ignored, reason: "The cancellation handler reaches the demand alone, which is Sendable; the original's API asks no base to conform outside every actor.")
     @inlinable
     func iterate() async {
         await withTaskCancellationHandler {
@@ -37,8 +38,8 @@ extension Regulator {
                 self.demand.finish()
                 self.onNextRegulatedElement(.element(result: .failure(error)))
             }
-        } onCancel: { [demand] in
-            demand.finish()
+        } onCancel: {
+            self.demand.finish()
         }
     }
 

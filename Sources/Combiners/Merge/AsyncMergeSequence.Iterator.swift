@@ -6,7 +6,6 @@ extension AsyncMergeSequence {
 
         @inlinable
         init(bases: [Base]) {
-            let remaining = ManagedCriticalState(bases.count)
             self.bases =
                 bases.isEmpty
                 ? nil
@@ -17,11 +16,7 @@ extension AsyncMergeSequence {
                         if case .failure = result { outputs.finish() }
 
                     case .termination:
-                        let isLast = remaining.withCriticalRegion { remaining in
-                            remaining -= 1
-                            return remaining == 0
-                        }
-                        if isLast { outputs.finish() }
+                        if outputs.endBase() { outputs.finish() }
                     }
                 }
         }

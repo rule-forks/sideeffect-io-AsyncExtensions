@@ -9,15 +9,24 @@ protocol SubjectCore: AnyObject, Sendable {
 extension SubjectCore {
     @inlinable
     func accept(_ element: Channel.Element) {
-        let shouldDrain = self.state.withCriticalRegion { state in
-            guard state.terminalState == nil else { return false }
+        let direct = self.state.withCriticalRegion { state -> (one: Channel?, many: [Channel])? in
+            guard state.terminalState == nil else { return nil }
             state.history.keep(element)
+            guard state.deliveries.isDraining else {
+                state.deliveries.isDraining = true
+                guard state.channels.count > 1 else { return (state.channels.first?.value, []) }
+                return (nil, Array(state.channels.values))
+            }
             let channels = Array(state.channels.values)
-            return state.deliveries.enqueue {
+            _ = state.deliveries.enqueue {
                 for channel in channels { channel.send(element) }
             }
+            return nil
         }
-        if shouldDrain { self.drainDeliveries() }
+        guard let direct else { return }
+        direct.one?.send(element)
+        for channel in direct.many { channel.send(element) }
+        self.drainDeliveries()
     }
 
     @inlinable
