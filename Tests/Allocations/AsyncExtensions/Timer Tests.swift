@@ -28,7 +28,7 @@
             let timer = AsyncBufferedTimerSequence(every: .seconds(3600))
             // WHY: the timer's task races its reader, and a path the process takes for the first time allocates what later runs do not.
             for _ in 0..<64 { await Self.end(timer.makeAsyncIterator()) }
-            Self.settled("AsyncBufferedTimerSequence.makeAsyncIterator()", expected: 19) {
+            Self.record("AsyncBufferedTimerSequence.makeAsyncIterator()", expected: 19) {
                 await Self.end(timer.makeAsyncIterator())
             }
         }

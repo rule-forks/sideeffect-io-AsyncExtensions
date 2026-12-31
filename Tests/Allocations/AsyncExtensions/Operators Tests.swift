@@ -107,7 +107,7 @@
             Self.record("AsyncSwitchToLatestSequence.makeAsyncIterator()", expected: 1) {
                 Benchmark.consume(sequence.makeAsyncIterator())
             }
-            Self.settled("AsyncSwitchToLatestSequence.Iterator.next()", expected: 7) {
+            Self.record("AsyncSwitchToLatestSequence.Iterator.next()", expected: 7) {
                 Benchmark.consume(await iterator.next())
             }
         }

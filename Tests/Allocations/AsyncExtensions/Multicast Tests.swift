@@ -42,7 +42,7 @@
             for _ in 0..<64 {
                 do { Benchmark.consume(try await iterator.next()) } catch { Benchmark.consume(error) }
             }
-            Self.settled("AsyncMulticastSequence.Iterator.next()", expected: 9) {
+            Self.record("AsyncMulticastSequence.Iterator.next()", expected: 9) {
                 do { Benchmark.consume(try await iterator.next()) } catch { Benchmark.consume(error) }
             }
         }
