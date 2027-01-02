@@ -1,6 +1,6 @@
 # sideeffect-io-AsyncExtensions
 
-A fork of [sideeffect-io/AsyncExtensions](https://github.com/sideeffect-io/AsyncExtensions) 0.7: its API over rule.codes' packages. Not affiliated with sideeffect-io.
+A fork of [sideeffect-io/AsyncExtensions](https://github.com/sideeffect-io/AsyncExtensions) 0.7.0: its API over rule.codes' packages. Not affiliated with sideeffect-io.
 
 The original is the work of sideeffect-io, under the MIT licence, and is available at the link above. Its code in this fork keeps that licence and its notice (`LICENSE-MIT`). rule.codes' own code is under the AGPL 3.0 only, so the package as a whole is under the AGPL 3.0 (`LICENSE`), or under the [commercial licence](https://rule.codes/licence), which is not on sale yet.
 
